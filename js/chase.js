@@ -31,6 +31,8 @@
   canImg.src = "assets/can.png";
 
   let W = 0, H = 0, dpr = 1;
+  let speedScale = 1; // normalizes speeds for small/mobile vs large screens
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   let running = false, finished = false;
   let lastTs = 0;
   let elapsed = 0;          // survival time (starts after countdown)
@@ -113,11 +115,19 @@
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     dpr = window.devicePixelRatio || 1;
     W = rect.width; H = rect.height;
+    speedScale = Math.max(0.55, Math.min(1.25, Math.min(W, H) / 560));
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    keepInside(player, PLAYER_R + 4);
+    keepInside(cat, CAT_R + 4);
+  }
+  function keepInside(ent, r) {
+    ent.x = clamp(ent.x, r, Math.max(r, W - r));
+    ent.y = clamp(ent.y, r, Math.max(r, H - r));
   }
   window.addEventListener("resize", resize);
 
@@ -127,14 +137,17 @@
     mouse.y = e.clientY - r.top;
     mouse.has = true;
   });
-  canvas.addEventListener("touchmove", (e) => {
+  const onTouch = (e) => {
     const r = canvas.getBoundingClientRect();
     const t = e.touches[0];
+    if (!t) return;
     mouse.x = t.clientX - r.left;
     mouse.y = t.clientY - r.top;
     mouse.has = true;
     e.preventDefault();
-  }, { passive: false });
+  };
+  canvas.addEventListener("touchstart", onTouch, { passive: false });
+  canvas.addEventListener("touchmove", onTouch, { passive: false });
 
   /* difficulty curves — tougher opening, tougher finale, plus the last-20 s burst */
   const FINAL_RUSH_P = (120 - 20) / 120; // last 20 seconds
@@ -198,10 +211,12 @@
 
   function spawnObstacle(p) {
     for (let attempt = 0; attempt < 25; attempt++) {
-      const w = 40 + Math.random() * (70 + 80 * p);
-      const h = 40 + Math.random() * (70 + 80 * p);
-      const x = Math.random() * (W - w - 20) + 10;
-      const y = Math.random() * (H - h - 20) + 10;
+      const maxW = Math.max(40, Math.min(160, W * 0.34));
+      const maxH = Math.max(40, Math.min(160, H * 0.3));
+      const w = 40 + Math.random() * Math.max(0, maxW - 40 + 60 * p);
+      const h = 40 + Math.random() * Math.max(0, maxH - 40 + 60 * p);
+      const x = Math.random() * Math.max(1, W - w - 20) + 10;
+      const y = Math.random() * Math.max(1, H - h - 20) + 10;
       const cx = x + w / 2, cy = y + h / 2;
       const dPlayer = Math.hypot(cx - player.x, cy - player.y);
       const dCat = Math.hypot(cx - cat.x, cy - cat.y);
@@ -230,7 +245,7 @@
     const dx = mouse.x - player.x, dy = mouse.y - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 1) return;
-    const step = Math.min(dist, PLAYER_SPEED * dt);
+    const step = Math.min(dist, PLAYER_SPEED * speedScale * dt);
     const ux = dx / dist, uy = dy / dist;
     let nx = player.x + ux * step, ny = player.y + uy * step;
     if (!pointBlocked(nx, ny, PLAYER_R)) { player.x = nx; player.y = ny; return; }
@@ -319,7 +334,7 @@
   }
 
   function moveCat(dt, p) {
-    const speed = catSpeed(p);
+    const speed = catSpeed(p) * speedScale;
     // leaping through an obstacle — nothing can stop this jump
     if (leapTimer > 0) {
       leapTimer -= dt;
@@ -487,6 +502,8 @@
 
     movePlayer(dt);
     moveCat(dt, p);
+    keepInside(player, PLAYER_R);
+    keepInside(cat, CAT_R);
 
     // watchdog: if the cat barely moves for 1.2 s (whatever the reason),
     // abandon any detour and leap straight through the geometry

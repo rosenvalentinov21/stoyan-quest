@@ -224,6 +224,7 @@ $("#password-submit").addEventListener("click", async () => {
   const msg = $("#password-msg");
   const guess = await H(input.value);
   if (guess === PASSWORD_HASH) {
+    try { localStorage.setItem("sq_final_unlocked", "1"); } catch (_) {}
     msg.className = "password-msg ok";
     msg.textContent = "Вярно! Наградата е твоя…";
     setTimeout(() => goTo("video"), 1200);
@@ -293,3 +294,9 @@ document.addEventListener("pointerdown", function startMusicOnce() {
 
 // expose hook for the chase game to advance
 window.__quest = { goTo };
+
+// if the prize was already unlocked (e.g. after viewing a PDF and the mobile
+// browser reloaded this tab), return straight to both prize buttons
+try {
+  if (localStorage.getItem("sq_final_unlocked") === "1") goTo("final");
+} catch (_) {}
