@@ -195,7 +195,9 @@ body {
 
 .hidden { display: none !important; }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
+  .screen-wide { padding: 4px; }
+  .chase-wrap { max-width: none; width: 100%; height: calc(100dvh - 10px); border-width: 2px; border-radius: 12px; }
   .card { padding: 28px 20px; }
   .title { font-size: 1.9rem; }
   .quiz-options { grid-template-columns: 1fr; }

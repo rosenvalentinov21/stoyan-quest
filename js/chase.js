@@ -152,8 +152,11 @@
   /* difficulty curves — tougher opening, tougher finale, plus the last-20 s burst */
   const FINAL_RUSH_P = (120 - 20) / 120; // last 20 seconds
   const catSpeed = (p) => (110 + 170 * p * p) * (1.089 - 0.198 * p * p) * (p >= FINAL_RUSH_P ? 1.1 : 1);
-  const spawnEvery = (p) => (3.2 - 1.6 * p) * (0.99 + 0.18 * p);       // denser early, sparser late
-  const maxObstacles = (p) => Math.max(2, Math.round((4 + 22 * p) * areaRatio()));
+  const spawnEvery = (p) => (3.2 - 1.6 * p) * (isMobileArena() ? 2.2 : 1) * (0.99 + 0.18 * p);       // denser early, sparser late
+  const maxObstacles = (p) => {
+    const base = Math.max(2, Math.round((4 + 22 * p) * areaRatio()));
+    return isMobileArena() ? Math.max(2, Math.round(base * 0.45)) : base;
+  };
 
   function reset() {
     resize();
@@ -176,12 +179,13 @@
     dangerEl.style.width = "0%";
   }
 
-  /* obstacle density scales with the actual arena area so phones never get crammed */
+  /* density and spawn pacing adapt to the arena size — phones get few, tiny blocks */
+  function isMobileArena() { return W < 600 || Math.min(W, H) < 450; }
   function areaRatio() {
     return Math.max(0.22, Math.min(1, (W * H) / (950 * 600)));
   }
   function sizeScale() {
-    return Math.max(0.55, Math.min(1, Math.min(W, H) / 600));
+    return Math.max(0.42, Math.min(1, Math.min(W, H) / 620));
   }
 
   /* the arena must never be split: after adding a candidate obstacle,
@@ -226,8 +230,9 @@
     for (let attempt = 0; attempt < 30; attempt++) {
       const w = Math.min(W * 0.28, (34 + Math.random() * (50 + 45 * p)) * s);
       const h = Math.min(H * 0.25, (34 + Math.random() * (50 + 45 * p)) * s);
-      // never cover more than ~20% of the arena — there must be room to run
-      if (occupiedArea + w * h > W * H * 0.2) return;
+      // never cover too much of the arena — plenty of room to run (12% cap on phones)
+      const cap = W * H * (isMobileArena() ? 0.12 : 0.2);
+      if (occupiedArea + w * h > cap) return;
       const x = Math.random() * Math.max(1, W - w - 20) + 10;
       const y = Math.random() * Math.max(1, H - h - 20) + 10;
       const cx = x + w / 2, cy = y + h / 2;
