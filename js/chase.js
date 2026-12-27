@@ -153,7 +153,7 @@
   const FINAL_RUSH_P = (120 - 20) / 120; // last 20 seconds
   const catSpeed = (p) => (110 + 170 * p * p) * (1.089 - 0.198 * p * p) * (p >= FINAL_RUSH_P ? 1.1 : 1);
   const spawnEvery = (p) => (3.2 - 1.6 * p) * (0.99 + 0.18 * p);       // denser early, sparser late
-  const maxObstacles = (p) => Math.floor(4 + 22 * p);
+  const maxObstacles = (p) => Math.max(2, Math.round((4 + 22 * p) * areaRatio()));
 
   function reset() {
     resize();
@@ -176,21 +176,32 @@
     dangerEl.style.width = "0%";
   }
 
+  /* obstacle density scales with the actual arena area so phones never get crammed */
+  function areaRatio() {
+    return Math.max(0.22, Math.min(1, (W * H) / (950 * 600)));
+  }
+  function sizeScale() {
+    return Math.max(0.55, Math.min(1, Math.min(W, H) / 600));
+  }
+
   /* the arena must never be split: after adding a candidate obstacle,
-     every free cell must still be reachable from every other free cell */
+     every free cell must still be reachable — AND passages must be wide
+     enough for the can (checked with 1.4x player radius on a finer grid) */
   function freeSpaceConnected() {
-    const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
+    const C = 20; // finer grid so narrow corridors are measured accurately
+    const cols = Math.ceil(W / C), rows = Math.ceil(H / C);
     const free = new Uint8Array(cols * rows);
     let total = 0, start = -1;
-    const px = Math.floor(player.x / CELL), py = Math.floor(player.y / CELL);
+    const px = Math.floor(player.x / C), py = Math.floor(player.y / C);
+    const gapR = PLAYER_R * 1.4;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      if (!pointBlocked(i * CELL + CELL / 2, j * CELL + CELL / 2, PLAYER_R)) {
+      if (!pointBlocked(i * C + C / 2, j * C + C / 2, gapR)) {
         free[j * cols + i] = 1;
         total++;
         if (start === -1 || (i === px && j === py)) start = j * cols + i;
       }
     }
-    if (!total) return false;
+    if (total < 40) return false; // never leave tiny pockets of space
     const seen = new Uint8Array(cols * rows);
     const queue = [start];
     seen[start] = 1;
@@ -210,22 +221,23 @@
   }
 
   function spawnObstacle(p) {
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const maxW = Math.max(40, Math.min(160, W * 0.34));
-      const maxH = Math.max(40, Math.min(160, H * 0.3));
-      const w = 40 + Math.random() * Math.max(0, maxW - 40 + 60 * p);
-      const h = 40 + Math.random() * Math.max(0, maxH - 40 + 60 * p);
+    const s = sizeScale();
+    const occupiedArea = obstacles.reduce((sum, o) => sum + o.w * o.h, 0);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const w = Math.min(W * 0.28, (34 + Math.random() * (50 + 45 * p)) * s);
+      const h = Math.min(H * 0.25, (34 + Math.random() * (50 + 45 * p)) * s);
+      // never cover more than ~20% of the arena — there must be room to run
+      if (occupiedArea + w * h > W * H * 0.2) return;
       const x = Math.random() * Math.max(1, W - w - 20) + 10;
       const y = Math.random() * Math.max(1, H - h - 20) + 10;
       const cx = x + w / 2, cy = y + h / 2;
       const dPlayer = Math.hypot(cx - player.x, cy - player.y);
       const dCat = Math.hypot(cx - cat.x, cy - cat.y);
       const dMouse = Math.hypot(cx - mouse.x, cy - mouse.y);
-      if (dPlayer < 170 || dCat < 120 || dMouse < 130) continue;
-      // don't fully cover the arena
-      if (obstacles.length > 30 && Math.random() < 0.4) continue;
+      const minDP = Math.min(170, Math.min(W, H) * 0.34);
+      if (dPlayer < minDP || dCat < Math.min(120, minDP) || dMouse < minDP * 0.9) continue;
       obstacles.push({ x, y, w, h, born: elapsed });
-      if (!freeSpaceConnected()) { obstacles.pop(); continue; } // would seal off an area — reject
+      if (!freeSpaceConnected()) { obstacles.pop(); continue; } // would seal off or narrow an exit — reject
       return;
     }
   }
