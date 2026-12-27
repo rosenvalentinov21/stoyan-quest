@@ -9,6 +9,7 @@
 window.__music = (function () {
   let ctx = null, master = null, modeGain = null;
   let mode = "party";
+  let pendingMode = "party"; // desired mode even if set before first user tap
   let started = false;
   let muted = false;
   let timer = null;
@@ -23,11 +24,12 @@ window.__music = (function () {
     started = true;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
-    master.gain.value = 0.16;
-    master.connect(ctx.destination);
     modeGain = ctx.createGain();
     modeGain.gain.value = 1;
     modeGain.connect(master);
+    master.connect(ctx.destination);
+    master.gain.value = pendingMode === "tense" ? 0.30 : 0.16;
+    mode = pendingMode;
     nextTime = ctx.currentTime + 0.1;
     step = 0;
     timer = setInterval(scheduler, 25);
@@ -160,6 +162,7 @@ window.__music = (function () {
   }
 
   function setMode(next) {
+    pendingMode = next;
     if (!started || next === mode) return;
     // quick fade out, swap, fade back in
     modeGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -174,6 +177,12 @@ window.__music = (function () {
 
   return {
     init,
+    unlock() {
+      if (!started) this.init();
+      if (ctx && !muted && ctx.state === "suspended") {
+        ctx.resume().then(() => { nextTime = Math.max(nextTime, ctx.currentTime + 0.05); }).catch(() => {});
+      }
+    },
     setMode,
     setIntensity(p) { intensity = Math.max(0, Math.min(1, p)); },
     toggleMute() {

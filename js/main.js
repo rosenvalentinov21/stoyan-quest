@@ -31,7 +31,7 @@ function goTo(name) {
     const f = $("#reel-frame");
     if (f) f.src = f.dataset.base.replace(/&amp;/g, "&");
   }
-  if (window.__music && window.__music.started) window.__music.setMode(name === "chase" ? "tense" : "party");
+  if (window.__music) window.__music.setMode(name === "chase" ? "tense" : "party");
 }
 
 /* ---------- confetti dots background ---------- */
@@ -270,11 +270,9 @@ $("#btn-start").addEventListener("click", () => {
    MUSIC — party everywhere, tense during the chase.
    Starts on the first user interaction (autoplay policy).
    ========================================================= */
-document.addEventListener("pointerdown", function startMusicOnce() {
-  window.__music.init();
-  const chaseActive = $("#screen-chase").classList.contains("active");
-  window.__music.setMode(chaseActive ? "tense" : "party");
-  document.removeEventListener("pointerdown", startMusicOnce);
+document.addEventListener("pointerdown", () => {
+  window.__music.unlock();
+  window.__music.setMode($("#screen-chase").classList.contains("active") ? "tense" : "party");
 });
 
 (function muteButton() {

@@ -152,10 +152,10 @@
   /* difficulty curves — tougher opening, tougher finale, plus the last-20 s burst */
   const FINAL_RUSH_P = (120 - 20) / 120; // last 20 seconds
   const catSpeed = (p) => (110 + 170 * p * p) * (1.089 - 0.198 * p * p) * (p >= FINAL_RUSH_P ? 1.1 : 1);
-  const spawnEvery = (p) => (3.2 - 1.6 * p) * (isMobileArena() ? 2.2 : 1) * (0.99 + 0.18 * p);       // denser early, sparser late
+  const spawnEvery = (p) => (3.2 - 1.6 * p) * (isMobileArena() ? 2.2 / 1.15 : 1) * (0.99 + 0.18 * p);       // denser early, sparser late
   const maxObstacles = (p) => {
     const base = Math.max(2, Math.round((4 + 22 * p) * areaRatio()));
-    return isMobileArena() ? Math.max(2, Math.round(base * 0.45)) : base;
+    return isMobileArena() ? Math.max(2, Math.round(base * 0.45 * 1.15)) : base;
   };
 
   function reset() {
