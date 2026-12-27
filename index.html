@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мисията на Стоян — Играй или загуби</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="confetti-layer" aria-hidden="true"></div>
+
+<!-- ============ SCREEN 1 : HELLO ============ -->
+<section id="screen-hello" class="screen active">
+  <div class="card hero-card">
+    <div class="gift-emoji" aria-hidden="true">🎁</div>
+    <h1 class="title">Здравей, <span class="name">Стояне</span>!</h1>
+    <p class="subtitle">Знаем, че ще се справиш — забавлявай се!</p>
+
+    <div class="rules">
+      <h2>ПРАВИЛАТА: <span class="accent">ИГРАЙ&nbsp;ИЛИ&nbsp;ЗАГУБИ</span></h2>
+      <p class="rules-mystery">Нещо стои между теб и наградата.<br>Играй и разбери. 😏</p>
+    </div>
+
+    <button id="btn-start" class="btn btn-big">ЗАПОЧНИ МИСИЯТА 🚀</button>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2 : QUIZ (GAME 1) ============ -->
+<section id="screen-quiz" class="screen">
+  <div class="card quiz-card">
+    <h1 class="title small">Предизвикателство 1 <span class="accent">— Викторината</span></h1>
+    <p class="subtitle" id="quiz-subtitle">Всички отговори трябва да са верни. Няма да ти кажем кои са грешни.</p>
+
+    <div class="quiz-progress" id="quiz-progress"></div>
+    <div id="quiz-body">
+      <div id="quiz-question" class="quiz-question"></div>
+      <div id="quiz-options" class="quiz-options"></div>
+      <button id="quiz-next" class="btn" disabled>НАПРЕД ➜</button>
+    </div>
+
+    <div id="quiz-result" class="quiz-result hidden">
+      <div id="quiz-result-text" class="quiz-result-text"></div>
+      <button id="quiz-retry" class="btn btn-big hidden">ОПИТАЙ ПАК</button>
+      <button id="quiz-continue" class="btn btn-big hidden">ПРОДЪЛЖИ ➜</button>
+    </div>
+
+    <div id="quiz-lockout" class="quiz-lockout hidden">
+      <div class="lock-icon">⏳</div>
+      <h2>ЗАКЛЮЧЕНО</h2>
+      <p>Сбърка някои отговори. Викторината е блокирана за 5 минути.</p>
+      <div id="lockout-timer" class="lockout-timer">5:00</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 3 : CHASE (GAME 2) ============ -->
+<section id="screen-chase" class="screen screen-wide">
+  <div class="chase-wrap">
+    <div class="chase-hud">
+      <div class="hud-item"><span class="hud-label">ОСТАВА</span><span id="chase-time" class="hud-value">2:00</span></div>
+      <div class="hud-item"><span class="hud-label">ОПАСНОСТ</span>
+        <div class="danger-bar"><div id="danger-fill"></div></div>
+      </div>
+      <div class="hud-item"><span class="hud-label">СТАТУС</span><span id="chase-status" class="hud-value">ПРИГОТВИ СЕ…</span></div>
+    </div>
+    <canvas id="chase-canvas"></canvas>
+    <div id="chase-overlay" class="chase-overlay">
+      <div id="chase-overlay-text" class="chase-overlay-text"></div>
+      <button id="chase-start-btn" class="btn btn-big">ЗАПОЧНИ БЯГСТВОТО</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 4 : PUSH-UPS (GAME 3) ============ -->
+<section id="screen-pushups" class="screen">
+  <div class="card pushups-card">
+    <h1 class="title small">Предизвикателство 3 <span class="accent">— Доказателството</span></h1>
+    <div class="pushup-count"><span id="pushup-num">0</span><span class="pushup-total">/ 20</span></div>
+    <p class="subtitle">Падай и направи <b>20 лицеви опори</b> — пред нас, без номера.
+      Когато приключиш, ще ти прошепнем тайната парола.</p>
+
+    <div class="pushup-controls">
+      <button id="pushup-add" class="btn">+1 ЛИЦЕВА ОПОРА</button>
+      <button id="pushup-reset" class="btn btn-ghost">НУЛИРАНЕ</button>
+    </div>
+
+    <div id="password-area" class="password-area hidden">
+      <p class="password-hint">Заслужи го. Въведи паролата:</p>
+      <input id="password-input" type="text" placeholder="Тайна парола…" autocomplete="off">
+      <button id="password-submit" class="btn btn-big">ОТКЛЮЧИ НАГРАДАТА 🔓</button>
+      <div id="password-msg" class="password-msg"></div>
+      <div id="password-cooldown" class="password-cooldown hidden">Твърде много грешни опити — изчакай <span id="password-cooldown-timer">60</span>с.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 4b : VICTORY VIDEO ============ -->
+<section id="screen-video" class="screen">
+  <div class="card">
+    <div class="gift-emoji" aria-hidden="true">🎉</div>
+    <h1 class="title">Победата е твоя, <span class="name">Стояне</span>!</h1>
+    <p class="subtitle">Паролата е точна — ето за още един повод да празнуваме:</p>
+    <div style="display:flex;justify-content:center;margin-bottom:14px;">
+      <iframe id="reel-frame"
+              src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F893152449782932&amp;show_text=false&amp;autoplay=1&amp;mute=0"
+              data-base="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F893152449782932&amp;show_text=false&amp;autoplay=1&amp;mute=0"
+              style="width:100%;max-width:440px;height:480px;border:none;border-radius:16px;background:#212529;"
+              allowfullscreen allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+              title="Празнично видео за победата"></iframe>
+    </div>
+    <p class="fineprint" style="margin-bottom:18px;"><a href="https://www.facebook.com/reel/893152449782932" target="_blank" rel="noopener" style="color:#845ef7;">Ако видеото не се зареди тук, отвори го във Facebook ↗</a></p>
+    <button id="btn-to-prize" class="btn btn-big prize-btn">КЪМ НАГРАДАТА 🏆</button>
+  </div>
+</section>
+
+<!-- ============ SCREEN 5 : FINAL ============ -->
+<section id="screen-final" class="screen">
+  <div class="card final-card">
+    <div class="gift-emoji big" aria-hidden="true">🏆</div>
+    <h1 class="title">Успя, <span class="name">Стояне</span>!</h1>
+    <p class="subtitle">Викторината — смачкана. Нуф - на диета. 20 лицеви опори — факт.<br>Наградата е твоя — заслужи я изцяло.</p>
+    <div class="prize-buttons">
+      <a id="prize-link" class="btn btn-big prize-btn" href="assets/prize.pdf" target="_blank" rel="noopener">ВАУЧЕР ЗА РАБОТА В Т-МАРКЕТ 🛒</a>
+      <a id="prize-link-2" class="btn btn-big prize-btn" href="assets/certificate.pdf" target="_blank" rel="noopener">ЕКСКУРЗИЯ В СТОЛИПИНОВО 🚌</a>
+    </div>
+    <p class="fineprint">Двата документа се отварят в нов таб — запази ги и им наслаждай се. Смело напред и надолу!</p>
+  </div>
+</section>
+
+<script src="js/music.js"></script>
+<script src="js/chase.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
